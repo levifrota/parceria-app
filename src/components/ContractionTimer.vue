@@ -1,169 +1,179 @@
-<template>
-  <q-card class="contraction-timer">
-    <q-card-section>
-      <!-- <div class="text-h6">Contador de Contrações</div> -->
-      <div class="text-h6">Registre suas contrações para monitorar o trabalho de parto</div>
-    </q-card-section>
-
-    <q-card-section>
-      <div class="timer-display text-center q-mb-md">
-        <div class="text-h3 text-primary">{{ formattedTime }}</div>
-        <div class="text-caption text-grey-7">Tempo da contração atual</div>
-      </div>
-
-      <div class="w">
-        <q-btn
-          v-if="!isTimerRunning"
-          @click="startContraction"
-          color="primary"
-          size="lg"
-          class="full-width"
-          icon="play_arrow"
-          label="Iniciar Contração"
-        />
-        <q-btn
-          v-else
-          @click="stopContraction"
-          color="negative"
-          size="lg"
-          class="full-width"
-          icon="stop"
-          label="Finalizar Contração"
-        />
-      </div>
-
-      <div v-if="contractionFrequency" class="q-mt-md text-center">
-        <div class="text-body1">
-          Frequência média:
-          <strong
-            >{{ contractionFrequency }} minuto{{ contractionFrequency > 1 ? 's' : '' }}</strong
-          >
-        </div>
-      </div>
-    </q-card-section>
-
-    <q-separator />
-
-    <q-card-section>
-      <div class="row items-center justify-between q-mb-sm">
-        <div class="text-subtitle1">Histórico</div>
-        <q-btn
-          v-if="contractions.length > 0"
-          @click="clearHistory"
-          flat
-          dense
-          color="negative"
-          icon="delete"
-          label="Limpar"
-        />
-      </div>
-
-      <q-list v-if="contractions.length > 0" bordered separator>
-        <q-item v-for="contraction in recentContractions" :key="contraction.id">
-          <q-item-section>
-            <q-item-label>{{ formatDate(contraction.timestamp) }}</q-item-label>
-            <q-item-label caption>
-              Duração: {{ formatDuration(contraction.duration) }}
-            </q-item-label>
-          </q-item-section>
-        </q-item>
-      </q-list>
-
-      <div v-else class="text-center text-grey-7 q-pa-md">Nenhuma contração registrada ainda</div>
-    </q-card-section>
-  </q-card>
-</template>
-
 <script setup>
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { usePregnancyStore } from 'src/stores/pregnancy'
-import { date } from 'quasar'
+import { useContractionTimer } from 'src/composables/useContractionTimer'
+import { formatClock, formatSpan } from 'src/services/format'
+import ContractionHistory from 'src/components/ContractionHistory.vue'
+
+const RING_MS = 60000
+const RING_LENGTH = 2 * Math.PI * 46
 
 const store = usePregnancyStore()
+const { isRunning, elapsedMs, toggle } = useContractionTimer()
 
-const isTimerRunning = ref(false)
-const currentContractionId = ref(null)
-const startTime = ref(null)
-const elapsedTime = ref(0)
-let intervalId = null
-
-const contractions = computed(() => store.contractions)
-const recentContractions = computed(() => [...store.contractions].reverse().slice(0, 10))
-const contractionFrequency = computed(() => store.contractionFrequency)
-
-const formattedTime = computed(() => {
-  const seconds = Math.floor(elapsedTime.value / 1000)
-  const mins = Math.floor(seconds / 60)
-  const secs = seconds % 60
-  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+const ringOffset = computed(() => RING_LENGTH * (1 - (elapsedMs.value % RING_MS) / RING_MS))
+const last = computed(() => store.contractions.at(-1) ?? null)
+const frequency = computed(() => {
+  const f = store.contractionFrequency
+  return f === null ? null : `${String(f).replace('.', ',')} min`
 })
-
-const startContraction = () => {
-  isTimerRunning.value = true
-  startTime.value = Date.now()
-  currentContractionId.value = Date.now()
-  store.addContractionAndSave(startTime.value)
-
-  intervalId = setInterval(() => {
-    elapsedTime.value = Date.now() - startTime.value
-  }, 100)
-}
-
-const stopContraction = async () => {
-  isTimerRunning.value = false
-  clearInterval(intervalId)
-
-  await store.endContractionAndSave(currentContractionId.value, elapsedTime.value)
-
-  elapsedTime.value = 0
-  startTime.value = null
-  currentContractionId.value = null
-}
-
-const clearHistory = async () => {
-  await store.clearContractionsAndDatabase()
-}
-
-const formatDate = (timestamp) => {
-  return date.formatDate(timestamp, 'DD/MM/YYYY HH:mm:ss')
-}
-
-const formatDuration = (duration) => {
-  if (!duration) return 'N/A'
-  const secondsTotal = Math.floor(duration / 1000)
-  const mins = Math.floor(secondsTotal / 60)
-  const secs = secondsTotal % 60
-
-  if (mins > 0) {
-    return `${mins}min ${secs}s`
-  }
-  return `${secs}s`
-}
+const status = computed(() => (isRunning.value ? 'Contração em andamento' : ''))
 </script>
 
+<template>
+  <div class="timer">
+    <div class="timer__stage">
+      <button
+        type="button"
+        class="orb"
+        :class="{ 'orb--running': isRunning }"
+        :aria-label="isRunning ? 'Finalizar contração' : 'Iniciar contração'"
+        @click="toggle"
+      >
+        <svg class="orb__ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="orb__track" cx="50" cy="50" r="46" />
+          <circle
+            v-if="isRunning"
+            class="orb__progress"
+            cx="50"
+            cy="50"
+            r="46"
+            :stroke-dasharray="RING_LENGTH"
+            :stroke-dashoffset="ringOffset"
+          />
+        </svg>
+        <span class="orb__clock">{{ formatClock(elapsedMs) }}</span>
+        <span class="orb__hint">{{ isRunning ? 'Toque ao terminar' : 'Toque ao começar' }}</span>
+      </button>
+      <p class="sr-only" role="status">{{ status }}</p>
+    </div>
+
+    <dl class="timer__stats">
+      <div>
+        <dt>Frequência média</dt>
+        <dd>{{ frequency ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>Última duração</dt>
+        <dd>{{ last ? formatSpan(last.duration) : '—' }}</dd>
+      </div>
+      <div>
+        <dt>Registradas</dt>
+        <dd>{{ store.contractions.length }}</dd>
+      </div>
+    </dl>
+
+    <ContractionHistory />
+  </div>
+</template>
+
 <style scoped>
-.contraction-timer {
-  max-width: 600px;
-  margin: 0 auto;
+.timer__stage {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0 28px;
 }
 
-.timer-display {
-  padding: 20px;
-  background: #f5f5f5;
-  border-radius: 8px;
+.orb {
+  position: relative;
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  width: min(72vw, 260px);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pa-tint);
+  color: var(--pa-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: var(--pa-shadow-lift);
+  transition:
+    background-color 0.25s,
+    color 0.25s;
 }
 
-.alert-hospital {
-  animation: pulse 2s infinite;
+.orb--running {
+  background: var(--pa-primary);
+  color: var(--pa-on-primary);
+  animation: breathe 5s ease-in-out infinite;
 }
 
-@keyframes pulse {
+.orb__ring {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.orb__track {
+  stroke: currentcolor;
+  opacity: 0.18;
+}
+
+.orb__progress {
+  stroke: currentcolor;
+  stroke-linecap: round;
+}
+
+.orb__clock {
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.orb__hint {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+@keyframes breathe {
   0%,
   100% {
-    opacity: 1;
+    transform: scale(1);
   }
+
   50% {
-    opacity: 0.8;
+    transform: scale(1.035);
   }
+}
+
+.timer__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 32px;
+  padding: 16px 8px;
+  border-radius: 24px;
+  background: var(--pa-surface);
+  box-shadow: var(--pa-shadow);
+  text-align: center;
+}
+
+.timer__stats dt {
+  font-size: 0.8125rem;
+  color: var(--pa-muted);
+}
+
+.timer__stats dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 </style>

@@ -10,15 +10,23 @@ O aplicativo usa SQLite (via Capacitor Community SQLite) para persistir dados lo
 
 Armazena as informações da família (perfil único)
 
-| Campo        | Tipo     | Descrição                                   |
-| ------------ | -------- | ------------------------------------------- |
-| id           | INTEGER  | ID fixo = 1 (apenas um registro)            |
-| baby_name    | TEXT     | Nome do bebê                                |
-| parent1_name | TEXT     | Nome do pai/mãe 1                           |
-| parent2_name | TEXT     | Nome do pai/mãe 2                           |
-| user_role    | TEXT     | Tratamento preferido (papai/mamae/parceria) |
-| created_at   | DATETIME | Data de criação                             |
-| updated_at   | DATETIME | Data da última atualização                  |
+| Campo           | Tipo     | Descrição                                                   |
+| --------------- | -------- | ----------------------------------------------------------- |
+| id              | INTEGER  | ID fixo = 1 (apenas um registro)                            |
+| baby_name       | TEXT     | Nome do bebê                                                |
+| gestante_name   | TEXT     | Nome da pessoa gestante (`{{gestante}}` nos textos)         |
+| partner_name    | TEXT     | Nome da parceria (`{{parceria}}` nos textos)                |
+| parent1_name    | TEXT     | Legado: parceria. Lido só se `gestante_name` for nulo       |
+| parent2_name    | TEXT     | Legado: gestante. Lido só se `gestante_name` for nulo       |
+| user_role       | TEXT     | Tratamento preferido (papai/mamae/parceria)                 |
+| baby_sex        | TEXT     | Sexo do primeiro bebê (legado; espelha `baby_sexes[0]`)     |
+| baby_count      | INTEGER  | Número de bebês (1 a 4)                                     |
+| baby_sexes      | TEXT     | JSON: sexo de cada bebê (girl, boy, unknown, private)       |
+| theme           | TEXT     | neutro, rosa, azul ou lavanda                               |
+| color_mode      | TEXT     | auto, light ou dark                                         |
+| names_confirmed | INTEGER  | 0 enquanto o usuário não confirmou a migração dos nomes     |
+| created_at      | DATETIME | Data de criação                                             |
+| updated_at      | DATETIME | Data da última atualização                                  |
 
 #### 2. `contractions`
 

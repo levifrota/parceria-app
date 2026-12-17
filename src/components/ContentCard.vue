@@ -1,52 +1,5 @@
-<template>
-  <q-card class="content-card" @click="openContent">
-    <q-card-section class="row items-center no-wrap">
-      <q-img
-        :src="content.imageUrl"
-        style="width: 80px; height: 80px; border-radius: 10px; flex-shrink: 0"
-        spinner-color="grey-4"
-        spinner-size="24px"
-      >
-        <template v-slot:error>
-          <div class="absolute-full flex flex-center bg-grey-3">
-            <q-icon name="image" color="grey-6" size="32px" />
-          </div>
-        </template>
-      </q-img>
-
-      <div class="col q-ml-md title">
-        <div class="text-h6">{{ content.title }}</div>
-        <div class="text-caption text-grey-7">{{ content.description }}</div>
-      </div>
-
-      <q-btn
-        flat
-        round
-        dense
-        :icon="isFavorite ? 'favorite' : 'favorite_border'"
-        :color="isFavorite ? 'red' : 'grey'"
-        @click.stop="toggleFavorite"
-      />
-    </q-card-section>
-
-    <q-badge v-if="content.type === 'video'" color="red" class="type-badge">
-      <q-icon name="play_circle" size="xs" class="q-mr-xs" />
-      Vídeo
-    </q-badge>
-    <q-badge v-else-if="content.type === 'podcast'" color="purple" class="type-badge">
-      <q-icon name="headphones" size="xs" class="q-mr-xs" />
-      Podcast
-    </q-badge>
-    <q-badge v-else color="blue" class="type-badge">
-      <q-icon name="article" size="xs" class="q-mr-xs" />
-      Artigo
-    </q-badge>
-  </q-card>
-</template>
-
 <script setup>
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { usePregnancyStore } from 'src/stores/pregnancy'
 
 const props = defineProps({
@@ -56,42 +9,126 @@ const props = defineProps({
   },
 })
 
-const router = useRouter()
+const TYPES = {
+  video: { label: 'Vídeo', icon: 'play_circle' },
+  podcast: { label: 'Podcast', icon: 'headphones' },
+  article: { label: 'Artigo', icon: 'article' },
+}
+
 const store = usePregnancyStore()
 
+const type = computed(() => TYPES[props.content.type] ?? TYPES.article)
 const isFavorite = computed(() => store.isFavorite(props.content.id))
 
-const toggleFavorite = async () => {
-  await store.toggleFavoriteAndSave(props.content.id)
-}
-
-const openContent = () => {
-  router.push(`/content/${props.content.id}`)
-}
+const toggleFavorite = () => store.toggleFavoriteAndSave(props.content.id)
 </script>
 
+<template>
+  <article class="card">
+    <router-link :to="`/content/${content.id}`" class="card__link">
+      <q-img :src="content.imageUrl" :ratio="1" class="card__img">
+        <template #error>
+          <div class="absolute-full flex flex-center card__fallback">
+            <q-icon name="image" size="32px" />
+          </div>
+        </template>
+      </q-img>
+
+      <div class="card__body">
+        <span class="card__type">
+          <q-icon :name="type.icon" size="16px" />
+          {{ type.label }}
+        </span>
+        <h3 class="card__title">{{ content.title }}</h3>
+        <p v-if="content.description" class="card__desc">{{ content.description }}</p>
+      </div>
+    </router-link>
+
+    <q-btn
+      flat
+      round
+      dense
+      class="card__fav"
+      :icon="isFavorite ? 'favorite' : 'favorite_border'"
+      :color="isFavorite ? 'primary' : undefined"
+      :aria-label="isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'"
+      :aria-pressed="isFavorite"
+      @click="toggleFavorite"
+    />
+  </article>
+</template>
+
 <style scoped>
-.title {
-  margin-right: 2rem;
-}
-
-.content-card {
-  cursor: pointer;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
+.card {
   position: relative;
-  overflow: visible;
+  border-radius: 24px;
+  background: var(--pa-surface);
+  box-shadow: var(--pa-shadow);
+  transition: box-shadow 0.2s;
 }
 
-.content-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+.card:hover {
+  box-shadow: var(--pa-shadow-lift);
 }
 
-.type-badge {
+.card__link {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 56px 12px 12px;
+  border-radius: 24px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card__img {
+  flex: 0 0 88px;
+  width: 88px;
+  border-radius: 16px;
+}
+
+.card__fallback {
+  background: var(--pa-tint);
+  color: var(--pa-muted);
+}
+
+.card__body {
+  min-width: 0;
+}
+
+.card__type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px 2px 6px;
+  border-radius: 999px;
+  background: var(--pa-tint);
+  color: var(--pa-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.card__title {
+  margin: 6px 0 2px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.card__desc {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--pa-muted);
+  font-size: 0.875rem;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.card__fav {
   position: absolute;
-  top: 0;
+  top: 8px;
   right: 8px;
 }
 </style>

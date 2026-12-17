@@ -1,61 +1,32 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { db } from 'src/services/database'
+import { DEFAULT_PROFILE, ROLE_LABELS, normalizeProfile } from 'src/services/profile'
 
 export const usePregnancyStore = defineStore('pregnancy', () => {
+  // Contrações concluídas, da mais antiga para a mais recente
   const contractions = ref([])
+  // Contração em andamento; vive aqui para sobreviver à troca de página
+  const activeContraction = ref(null)
   const favoriteContent = ref([])
 
-  // Dados da família
-  const familyProfile = ref({
-    babyName: '',
-    parent1Name: '',
-    parent2Name: '',
-    userRole: 'parceria', // 'papai', 'mamãe' ou 'parceria'
-  })
+  const familyProfile = ref({ ...DEFAULT_PROFILE })
 
-  // Adicionar contração
-  const addContraction = (timestamp) => {
-    contractions.value.push({
-      id: Date.now(),
-      timestamp,
-      duration: null,
-    })
+  const sortContractions = () => {
+    contractions.value.sort((a, b) => a.timestamp - b.timestamp)
   }
 
-  // Finalizar contração
-  const endContraction = (id, duration) => {
-    const contraction = contractions.value.find((c) => c.id === id)
-    if (contraction) {
-      contraction.duration = duration
-    }
-  }
-
-  // Limpar contrações
-  const clearContractions = () => {
-    contractions.value = []
-  }
-
-  // Calcular frequência das contrações (últimas 10)
+  // Média do intervalo entre o início das últimas 10 contrações
   const contractionFrequency = computed(() => {
-    // Filtramos apenas as contrações completas (que têm duração) para garantir dados válidos
-    const completedContractions = contractions.value.filter((c) => c.duration !== null)
-    const recent = completedContractions.slice(-10)
-
+    const recent = contractions.value.filter((c) => c.duration !== null).slice(-10)
     if (recent.length < 2) return null
 
     const intervals = []
     for (let i = 1; i < recent.length; i++) {
-      // O intervalo é a diferença entre o início da contração atual e o início da anterior
-      const diff = recent[i].timestamp - recent[i - 1].timestamp
-      intervals.push(diff)
+      intervals.push(recent[i].timestamp - recent[i - 1].timestamp)
     }
-
-    const avgIntervalMs = intervals.reduce((a, b) => a + b, 0) / intervals.length
-    const avgIntervalMin = avgIntervalMs / 60000
-
-    // Retorna com 1 casa decimal para maior precisão em vez de arredondar bruscamente
-    return parseFloat(avgIntervalMin.toFixed(1))
+    const avgMin = intervals.reduce((a, b) => a + b, 0) / intervals.length / 60000
+    return parseFloat(avgMin.toFixed(1))
   })
 
   // Favoritos
@@ -68,121 +39,135 @@ export const usePregnancyStore = defineStore('pregnancy', () => {
     }
   }
 
-  const isFavorite = (contentId) => {
-    return favoriteContent.value.includes(contentId)
-  }
+  const isFavorite = (contentId) => favoriteContent.value.includes(contentId)
 
   // Perfil da família
-  const updateFamilyProfile = (profile) => {
-    familyProfile.value = { ...familyProfile.value, ...profile }
+  const updateFamilyProfile = (patch) => {
+    familyProfile.value = normalizeProfile({ ...familyProfile.value, ...patch })
   }
 
-  const isProfileComplete = computed(() => {
-    return (
-      familyProfile.value.parent1Name.trim() !== '' &&
-      familyProfile.value.parent2Name.trim() !== '' &&
-      familyProfile.value.userRole !== ''
-    )
-  })
+  const isProfileComplete = computed(
+    () =>
+      familyProfile.value.gestanteName.trim() !== '' &&
+      familyProfile.value.partnerName.trim() !== '',
+  )
 
-  const greetingMessage = computed(() => {
-    const role = familyProfile.value.userRole
-    const roleNames = {
-      papai: 'Papai',
-      mamae: 'Mamãe',
-      parceria: 'Parceria',
-    }
-    return roleNames[role] || 'Olá'
-  })
+  const needsNamesConfirmation = computed(
+    () =>
+      !familyProfile.value.namesConfirmed &&
+      (familyProfile.value.gestanteName.trim() !== '' ||
+        familyProfile.value.partnerName.trim() !== ''),
+  )
 
-  // ========== PERSISTÊNCIA COM BANCO DE DADOS ==========
+  const greetingMessage = computed(() => ROLE_LABELS[familyProfile.value.userRole] || 'Olá')
 
-  // Carregar dados do banco
+  // ========== PERSISTÊNCIA ==========
+
   const loadFromDatabase = async () => {
     try {
-      // Carregar perfil
       const profile = await db.getFamilyProfile()
       if (profile) {
-        familyProfile.value = profile
+        familyProfile.value = normalizeProfile(profile)
       }
 
-      // Carregar favoritos
-      const favorites = await db.getFavorites()
-      favoriteContent.value = favorites
+      favoriteContent.value = await db.getFavorites()
 
-      // Carregar contrações
-      const dbContractions = await db.getContractions()
-      contractions.value = dbContractions
+      const saved = await db.getContractions()
+      contractions.value = saved
+      sortContractions()
     } catch (error) {
       console.error('Erro ao carregar dados do banco:', error)
     }
   }
 
-  // Adicionar contração e salvar no banco
-  const addContractionAndSave = async (timestamp) => {
-    const contraction = {
-      id: Date.now(),
-      timestamp,
-      duration: null,
-    }
-    contractions.value.push(contraction)
+  const saveFamilyProfile = () => db.saveFamilyProfile(familyProfile.value)
+
+  const updateFamilyProfileAndSave = async (patch) => {
+    updateFamilyProfile(patch)
+    await saveFamilyProfile()
   }
 
-  // Finalizar contração e salvar no banco
-  const endContractionAndSave = async (id, duration) => {
-    const contraction = contractions.value.find((c) => c.id === id)
-    if (contraction) {
-      contraction.duration = duration
-      // Salvar no banco
-      await db.saveContraction({
-        timestamp: contraction.timestamp,
-        duration: contraction.duration,
-      })
+  // Confirma quem é a gestante e quem é a parceria; swap troca os dois nomes
+  const confirmNames = async ({ swap = false } = {}) => {
+    const { gestanteName, partnerName } = familyProfile.value
+    await updateFamilyProfileAndSave(
+      swap
+        ? { gestanteName: partnerName, partnerName: gestanteName, namesConfirmed: true }
+        : { namesConfirmed: true },
+    )
+  }
+
+  const startContraction = () => {
+    if (activeContraction.value) return
+    activeContraction.value = { startedAt: Date.now() }
+  }
+
+  const insertContraction = async ({ timestamp, duration }) => {
+    const id = await db.saveContraction({ timestamp, duration })
+    const record = { id: id ?? timestamp, timestamp, duration }
+    contractions.value.push(record)
+    sortContractions()
+    return record
+  }
+
+  const stopContraction = async () => {
+    const active = activeContraction.value
+    if (!active) return null
+    activeContraction.value = null
+    return insertContraction({
+      timestamp: active.startedAt,
+      duration: Date.now() - active.startedAt,
+    })
+  }
+
+  // Retorna os registros removidos para permitir desfazer
+  const deleteContractions = async (ids) => {
+    const removed = contractions.value.filter((c) => ids.includes(c.id))
+    if (!removed.length) return []
+    contractions.value = contractions.value.filter((c) => !ids.includes(c.id))
+    await db.deleteContractions(removed.map((c) => c.id))
+    return removed
+  }
+
+  const restoreContractions = async (records) => {
+    for (const { timestamp, duration } of records) {
+      await insertContraction({ timestamp, duration })
     }
   }
 
-  // Limpar contrações e banco
   const clearContractionsAndDatabase = async () => {
+    const removed = contractions.value
     contractions.value = []
     await db.clearContractions()
+    return removed
   }
 
-  // Toggle favorito e salvar no banco
   const toggleFavoriteAndSave = async (contentId) => {
-    const index = favoriteContent.value.indexOf(contentId)
-    if (index > -1) {
-      favoriteContent.value.splice(index, 1)
-    } else {
-      favoriteContent.value.push(contentId)
-    }
+    toggleFavorite(contentId)
     await db.toggleFavorite(contentId)
-  }
-
-  // Atualizar perfil e salvar no banco
-  const updateFamilyProfileAndSave = async (profile) => {
-    familyProfile.value = { ...familyProfile.value, ...profile }
-    await db.saveFamilyProfile(familyProfile.value)
   }
 
   return {
     contractions,
+    activeContraction,
     favoriteContent,
     familyProfile,
-    addContraction,
-    endContraction,
-    clearContractions,
     contractionFrequency,
     toggleFavorite,
     isFavorite,
     updateFamilyProfile,
     isProfileComplete,
+    needsNamesConfirmation,
     greetingMessage,
-    // Novas funções com persistência
     loadFromDatabase,
-    addContractionAndSave,
-    endContractionAndSave,
+    saveFamilyProfile,
+    updateFamilyProfileAndSave,
+    confirmNames,
+    startContraction,
+    stopContraction,
+    deleteContractions,
+    restoreContractions,
     clearContractionsAndDatabase,
     toggleFavoriteAndSave,
-    updateFamilyProfileAndSave,
   }
 })
