@@ -1,34 +1,26 @@
 <template>
-  <q-page class="about-page">
-    <q-header elevated class="bg-primary text-white">
-      <q-toolbar>
-        <q-btn flat round dense icon="arrow_back" @click="$router.back()" />
-        <q-toolbar-title>Sobre o Projeto</q-toolbar-title>
-      </q-toolbar>
-    </q-header>
+  <q-page class="pa-page">
+    <div class="bar">
+      <q-btn flat round icon="arrow_back" aria-label="Voltar" @click="$router.back()" />
+    </div>
 
-    <div class="q-pa-md">
+    <div>
       <!-- Hero Section -->
-      <div class="text-center q-py-xl flex column items-center">
-        <q-avatar size="100px" class="q-mb-md justify-center">
-          <q-icon name="handshake" size="60px" color="primary" />
+      <div class="text-center q-py-lg flex column items-center">
+        <q-avatar size="96px" class="q-mb-md justify-center" color="secondary">
+          <q-icon name="handshake" size="56px" color="primary" />
         </q-avatar>
-        <h4 class="text-h4 text-weight-bold text-primary q-ma-none">Parceria ao Lado</h4>
-        <p class="text-subtitle1 text-grey-7 q-mt-sm">
+        <h1 class="pa-display q-ma-none" style="font-size: 2rem">Parceria ao Lado</h1>
+        <p class="text-subtitle1 pa-muted q-mt-sm">
           Tecnologia educacional para o cuidado no ciclo gravídico-puerperal
         </p>
       </div>
 
-      <q-separator class="q-my-md" />
-
       <!-- Sobre -->
-      <q-card flat bordered class="q-mb-md">
+      <q-card class="q-mb-md">
         <q-card-section>
-          <div class="text-h6 text-primary q-mb-sm">
-            <q-icon name="info" class="q-mr-sm" />
-            O que é o Parceria ao Lado?
-          </div>
-          <p class="text-body1 text-grey-8">
+          <h2 class="text-h5 q-mt-none q-mb-sm">O que é o Parceria ao Lado?</h2>
+          <p class="text-body1">
             O <strong>Parceria ao Lado</strong> é uma tecnologia educacional construída a partir de
             evidências científicas que identificaram lacunas na preparação de parcerias para o
             parto. Revisões de escopo apontaram pouca diversidade cultural, social e de gênero nas
@@ -36,7 +28,7 @@
             dessas soluções. O aplicativo nasce para ampliar esse cuidado, valorizando a pluralidade
             e incluindo qualquer pessoa que exerça relação de parentalidade com a pessoa gestante.
           </p>
-          <p class="text-body1 text-grey-8 q-mt-sm">
+          <p class="text-body1 q-mt-sm">
             O nome <strong>Parceria ao Lado</strong> remete ao termo latino <em>obstare</em> (“ficar
             ao lado”), origem da palavra obstetra. Estar ao lado significa participar ativamente
             durante toda a gestação, com ênfase no trabalho de parto e parto, em alinhamento com o
@@ -46,12 +38,9 @@
       </q-card>
 
       <!-- Funcionalidades -->
-      <q-card flat bordered class="q-mb-md">
+      <q-card class="q-mb-md">
         <q-card-section>
-          <div class="text-h6 text-primary q-mb-md">
-            <q-icon name="star" class="q-mr-sm" />
-            Conteúdos Educacionais
-          </div>
+          <h2 class="text-h5 q-mt-none q-mb-md">Conteúdos educacionais</h2>
           <q-list>
             <q-item v-for="feature in features" :key="feature.title" class="q-pa-sm">
               <q-item-section avatar>
@@ -67,20 +56,11 @@
       </q-card>
 
       <!-- Tecnologias -->
-      <q-card flat bordered class="q-mb-md">
+      <q-card class="q-mb-md">
         <q-card-section>
-          <div class="text-h6 text-primary q-mb-md">
-            <q-icon name="code" class="q-mr-sm" />
-            Tecnologias Utilizadas
-          </div>
+          <h2 class="text-h5 q-mt-none q-mb-md">Tecnologias</h2>
           <div class="row q-gutter-sm">
-            <q-chip
-              v-for="tech in technologies"
-              :key="tech.name"
-              :color="tech.color"
-              text-color="white"
-              :icon="tech.icon"
-            >
+            <q-chip v-for="tech in technologies" :key="tech.name" :icon="tech.icon">
               {{ tech.name }}
             </q-chip>
           </div>
@@ -88,16 +68,13 @@
       </q-card>
 
       <!-- Versão e Contato -->
-      <q-card flat bordered class="q-mb-md">
+      <q-card class="q-mb-md">
         <q-card-section>
-          <div class="text-h6 text-primary q-mb-md">
-            <q-icon name="contact_support" class="q-mr-sm" />
-            Informações
-          </div>
+          <h2 class="text-h5 q-mt-none q-mb-md">Informações</h2>
           <q-list>
             <q-item>
               <q-item-section avatar>
-                <q-icon name="tag" color="grey-6" />
+                <q-icon name="tag" class="pa-muted" />
               </q-item-section>
               <q-item-section>
                 <q-item-label caption>Versão</q-item-label>
@@ -106,7 +83,7 @@
             </q-item>
             <q-item>
               <q-item-section avatar>
-                <q-icon name="school" color="grey-6" />
+                <q-icon name="school" class="pa-muted" />
               </q-item-section>
               <q-item-section>
                 <q-item-label caption>Pesquisadora</q-item-label>
@@ -117,7 +94,7 @@
             </q-item>
             <q-item>
               <q-item-section avatar>
-                <q-icon name="person" color="grey-6" />
+                <q-icon name="person" class="pa-muted" />
               </q-item-section>
               <q-item-section>
                 <q-item-label caption>Desenvolvedor</q-item-label>
@@ -126,7 +103,7 @@
             </q-item>
             <q-item clickable @click="openGitHub">
               <q-item-section avatar>
-                <q-icon name="open_in_new" color="grey-6" />
+                <q-icon name="open_in_new" class="pa-muted" />
               </q-item-section>
               <q-item-section>
                 <q-item-label caption>Repositório</q-item-label>
@@ -138,8 +115,8 @@
       </q-card>
 
       <!-- Footer -->
-      <div class="text-center text-grey-6 q-py-md">
-        <p class="text-caption">Feito com ❤️ usando Quasar Framework</p>
+      <div class="text-center pa-muted q-py-md">
+        <p class="text-caption">Feito com Quasar Framework</p>
         <p class="text-caption">© {{ currentYear }} Parceria App. Todos os direitos reservados.</p>
       </div>
     </div>
@@ -189,8 +166,7 @@ function openGitHub() {
 </script>
 
 <style scoped>
-.about-page {
-  background-color: #f5f5f5;
-  min-height: 100vh;
+.bar {
+  display: flex;
 }
 </style>

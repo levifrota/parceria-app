@@ -21,6 +21,7 @@
             outlined
             emit-value
             map-options
+            behavior="menu"
             :rules="[(val) => !!val || 'Campo obrigatório']"
           />
 
@@ -32,6 +33,7 @@
             outlined
             emit-value
             map-options
+            behavior="menu"
             :rules="[(val) => !!val || 'Campo obrigatório']"
           />
 
@@ -74,7 +76,7 @@
               outlined
               type="textarea"
               rows="8"
-              hint="Pode usar HTML: <p>, <h3>, <strong>, <ul>, <li>, etc. Clique no cursor onde deseja inserir a imagem."
+              hint="Pode usar HTML. Nomes personalizados: {{gestante}} (pessoa gestante), {{parceria}} (quem acompanha) e {{bebe}}. Clique no cursor onde deseja inserir a imagem."
             />
           </div>
 

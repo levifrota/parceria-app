@@ -3,7 +3,7 @@
     <!-- Waveform / visual header -->
     <div class="audio-player__header">
       <div class="audio-player__icon">
-        <q-icon name="headphones" size="1.8rem" color="white" />
+        <q-icon name="headphones" size="1.8rem" color="primary" />
       </div>
       <div class="audio-player__meta">
         <slot name="title">
@@ -226,13 +226,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
-@use 'src/css/quasar.variables.scss' as *;
-
 .audio-player {
-  border-radius: var(--radius);
+  border-radius: 24px;
   overflow: hidden;
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
+  background: var(--pa-surface);
+  box-shadow: var(--pa-shadow);
 
   // ── Header ─────────────────────────────────────
   &__header {
@@ -240,13 +238,15 @@ onBeforeUnmount(() => {
     align-items: center;
     gap: 14px;
     padding: 16px 16px 12px;
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(265deg 80% 45%) 100%);
+    background: var(--pa-tint);
+    color: var(--pa-ink);
   }
 
   &__icon {
     width: 48px;
     height: 48px;
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--pa-surface);
+    color: var(--pa-primary);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -265,14 +265,14 @@ onBeforeUnmount(() => {
   &__label {
     font-size: 13px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--pa-muted);
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
   &__time-display {
     font-size: 14px;
-    color: #fff;
+    color: var(--pa-ink);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
@@ -295,7 +295,7 @@ onBeforeUnmount(() => {
   &__track {
     position: relative;
     height: 4px;
-    background: hsl(var(--muted));
+    background: var(--pa-line);
     border-radius: 2px;
     transition: height 0.15s;
   }
@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
     left: 0;
     top: 0;
     height: 100%;
-    background: hsl(var(--border));
+    background: var(--pa-tint);
     border-radius: 2px;
     transition: width 0.3s linear;
   }
@@ -315,7 +315,7 @@ onBeforeUnmount(() => {
     left: 0;
     top: 0;
     height: 100%;
-    background: hsl(var(--primary));
+    background: var(--pa-primary);
     border-radius: 2px;
     transition: width 0.1s linear;
   }
@@ -325,7 +325,7 @@ onBeforeUnmount(() => {
     top: 50%;
     width: 14px;
     height: 14px;
-    background: hsl(var(--primary));
+    background: var(--pa-primary);
     border-radius: 50%;
     transform: translateX(-50%) scale(0);
     transition:
@@ -339,15 +339,15 @@ onBeforeUnmount(() => {
   &__hover-time {
     position: absolute;
     bottom: 22px;
-    background: hsl(var(--popover));
-    color: hsl(var(--popover-foreground));
+    background: var(--pa-surface);
+    color: var(--pa-ink);
     font-size: 11px;
     padding: 2px 6px;
     border-radius: 4px;
     transform: translateX(-50%);
     white-space: nowrap;
     pointer-events: none;
-    border: 1px solid hsl(var(--border));
+    border: 1px solid var(--pa-line);
   }
 
   // ── Controls row ───────────────────────────────
@@ -365,14 +365,14 @@ onBeforeUnmount(() => {
   }
 
   &__play-btn {
-    box-shadow: $shadow-sm;
+    box-shadow: var(--pa-shadow);
     transition:
       transform 0.15s,
       box-shadow 0.15s;
 
     &:hover {
       transform: scale(1.06);
-      box-shadow: $shadow-md;
+      box-shadow: var(--pa-shadow-lift);
     }
 
     &:active {
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
     width: 60px;
     height: 3px;
     border-radius: 2px;
-    background: hsl(var(--muted));
+    background: var(--pa-line);
     outline: none;
     cursor: pointer;
 
@@ -409,7 +409,7 @@ onBeforeUnmount(() => {
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: hsl(var(--primary));
+      background: var(--pa-primary);
       cursor: pointer;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     }

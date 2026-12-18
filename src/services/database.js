@@ -92,6 +92,27 @@ class DatabaseService {
       for (const query of queries) {
         await this.db.execute(query)
       }
+      await this.migrateProfileColumns()
+    }
+  }
+
+  async migrateProfileColumns() {
+    const wanted = {
+      gestante_name: 'TEXT',
+      partner_name: 'TEXT',
+      baby_sex: 'TEXT',
+      baby_count: 'INTEGER',
+      baby_sexes: 'TEXT',
+      theme: 'TEXT',
+      color_mode: 'TEXT',
+      names_confirmed: 'INTEGER',
+    }
+    const info = await this.db.query('PRAGMA table_info(family_profile)')
+    const existing = new Set((info.values || []).map((c) => c.name))
+    for (const [name, type] of Object.entries(wanted)) {
+      if (!existing.has(name)) {
+        await this.db.execute(`ALTER TABLE family_profile ADD COLUMN ${name} ${type}`)
+      }
     }
   }
 
@@ -107,17 +128,34 @@ class DatabaseService {
     try {
       const query = `
         INSERT OR REPLACE INTO family_profile
-        (id, baby_name, parent1_name, parent2_name, user_role, updated_at)
-        VALUES (1, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        (id, baby_name, gestante_name, partner_name, user_role, baby_sex, baby_count,
+         baby_sexes, theme, color_mode, names_confirmed, updated_at)
+        VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
       `
       await this.db.run(query, [
         profile.babyName || '',
-        profile.parent1Name || '',
-        profile.parent2Name || '',
+        profile.gestanteName || '',
+        profile.partnerName || '',
         profile.userRole || 'parceria',
+        profile.babySexes?.[0] || 'unknown',
+        profile.babyCount || 1,
+        JSON.stringify(profile.babySexes || ['unknown']),
+        profile.theme || 'neutro',
+        profile.colorMode || 'auto',
+        profile.namesConfirmed === false ? 0 : 1,
       ])
     } catch (error) {
       console.error('Erro ao salvar perfil:', error)
+    }
+  }
+
+  // JSON inválido ou ausente cai no babySex antigo via normalizeProfile
+  parseSexes(value) {
+    try {
+      const parsed = JSON.parse(value)
+      return Array.isArray(parsed) ? parsed : undefined
+    } catch {
+      return undefined
     }
   }
 
@@ -134,11 +172,23 @@ class DatabaseService {
 
       if (result.values && result.values.length > 0) {
         const row = result.values[0]
+        // gestante_name nulo = perfil salvo antes da migração (normalizeProfile cuida do legado)
+        const migrated = row.gestante_name !== null && row.gestante_name !== undefined
         return {
           babyName: row.baby_name || '',
-          parent1Name: row.parent1_name || '',
-          parent2Name: row.parent2_name || '',
+          ...(migrated
+            ? {
+                gestanteName: row.gestante_name || '',
+                partnerName: row.partner_name || '',
+                namesConfirmed: row.names_confirmed !== 0,
+              }
+            : { parent1Name: row.parent1_name || '', parent2Name: row.parent2_name || '' }),
           userRole: row.user_role || 'parceria',
+          babySex: row.baby_sex || 'unknown',
+          babyCount: row.baby_count || 1,
+          babySexes: this.parseSexes(row.baby_sexes),
+          theme: row.theme || 'neutro',
+          colorMode: row.color_mode || 'auto',
         }
       }
       return null
@@ -150,13 +200,15 @@ class DatabaseService {
 
   // ========== CONTRAÇÕES ==========
 
+  // Retorna o id persistido (ou null se falhar)
   async saveContraction(contraction) {
     if (!this.db || !Capacitor.isNativePlatform()) {
-      // Fallback: localStorage
-      const contractions = this.getContractionsFromStorage()
-      contractions.push(contraction)
+      // Fallback: localStorage (o início em ms identifica a contração)
+      const id = contraction.timestamp
+      const contractions = this.getContractionsFromStorage().filter((c) => c.id !== id)
+      contractions.push({ id, timestamp: contraction.timestamp, duration: contraction.duration })
       localStorage.setItem('contractions', JSON.stringify(contractions))
-      return
+      return id
     }
 
     try {
@@ -164,9 +216,28 @@ class DatabaseService {
         INSERT INTO contractions (timestamp, duration)
         VALUES (?, ?)
       `
-      await this.db.run(query, [contraction.timestamp, contraction.duration])
+      const result = await this.db.run(query, [contraction.timestamp, contraction.duration])
+      return result.changes?.lastId ?? null
     } catch (error) {
       console.error('Erro ao salvar contração:', error)
+      return null
+    }
+  }
+
+  async deleteContractions(ids) {
+    if (!ids.length) return
+
+    if (!this.db || !Capacitor.isNativePlatform()) {
+      const remaining = this.getContractionsFromStorage().filter((c) => !ids.includes(c.id))
+      localStorage.setItem('contractions', JSON.stringify(remaining))
+      return
+    }
+
+    try {
+      const marks = ids.map(() => '?').join(',')
+      await this.db.run(`DELETE FROM contractions WHERE id IN (${marks})`, ids)
+    } catch (error) {
+      console.error('Erro ao excluir contrações:', error)
     }
   }
 
@@ -177,7 +248,7 @@ class DatabaseService {
     }
 
     try {
-      const query = 'SELECT * FROM contractions ORDER BY timestamp DESC LIMIT 50'
+      const query = 'SELECT * FROM contractions ORDER BY timestamp DESC LIMIT 200'
       const result = await this.db.query(query)
 
       if (result.values) {
@@ -211,7 +282,9 @@ class DatabaseService {
 
   getContractionsFromStorage() {
     const stored = localStorage.getItem('contractions')
-    return stored ? JSON.parse(stored) : []
+    const list = stored ? JSON.parse(stored) : []
+    // Registros antigos não tinham id
+    return list.map((c) => ({ ...c, id: c.id ?? c.timestamp }))
   }
 
   // ========== FAVORITOS ==========

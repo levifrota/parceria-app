@@ -1,84 +1,37 @@
+<script setup>
+import { computed } from 'vue'
+import { useQuasar } from 'quasar'
+import { usePregnancyStore } from 'src/stores/pregnancy'
+import { NAV_ITEMS } from 'src/config/navigation'
+import BottomNav from 'src/components/BottomNav.vue'
+import NamesConfirmDialog from 'src/components/NamesConfirmDialog.vue'
+
+const $q = useQuasar()
+const store = usePregnancyStore()
+
+const isMobile = computed(() => $q.screen.lt.md)
+const greeting = computed(() => (store.isProfileComplete ? `Olá, ${store.greetingMessage}!` : ''))
+</script>
+
 <template>
-  <q-layout view="hHh lpR fFf">
-    <q-header elevated class="bg-primary text-white">
-      <q-toolbar>
-        <q-btn flat dense round icon="menu" aria-label="Menu" @click="toggleLeftDrawer" />
+  <q-layout view="hHh LpR fFf">
+    <q-drawer v-if="!isMobile" :model-value="true" :width="264" persistent>
+      <div class="brand">
+        <div class="brand__name pa-display">Parceria ao Lado</div>
+        <div v-if="greeting" class="pa-muted">{{ greeting }}</div>
+      </div>
 
-        <q-toolbar-title> Parceria ao Lado </q-toolbar-title>
-
-        <q-btn flat round dense icon="account_circle" @click="goToProfile" />
-      </q-toolbar>
-    </q-header>
-
-    <q-drawer v-model="leftDrawerOpen" show-if-above bordered>
-      <q-list>
-        <q-item-label header class="text-weight-bold">
-          {{ greeting }}
-        </q-item-label>
-
-        <q-item clickable to="/" exact>
-          <q-item-section avatar>
-            <q-icon name="home" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Início</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-item clickable to="/labor">
-          <q-item-section avatar>
-            <q-icon name="favorite" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Parto</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-item clickable to="/postpartum">
-          <q-item-section avatar>
-            <q-icon name="child_care" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Pós-parto</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-item clickable to="/contractions">
-          <q-item-section avatar>
-            <q-icon name="timer" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Contrações</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-separator />
-
-        <q-item clickable to="/about">
-          <q-item-section avatar>
-            <q-icon name="info" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Sobre o Projeto</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-item clickable to="/profile">
-          <q-item-section avatar>
-            <q-icon name="settings" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Perfil da Família</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-item clickable to="/references">
-          <q-item-section avatar>
-            <q-icon name="menu_book" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Referências Bibliográficas</q-item-label>
-          </q-item-section>
+      <q-list class="q-px-sm" role="navigation" aria-label="Principal">
+        <q-item
+          v-for="item in NAV_ITEMS"
+          :key="item.to"
+          clickable
+          :to="item.to"
+          :exact="item.exact"
+          active-class="nav-active"
+        >
+          <q-item-section avatar><q-icon :name="item.icon" /></q-item-section>
+          <q-item-section>{{ item.label }}</q-item-section>
         </q-item>
       </q-list>
     </q-drawer>
@@ -86,47 +39,37 @@
     <q-page-container>
       <router-view />
     </q-page-container>
+
+    <q-footer v-if="isMobile" class="footer">
+      <BottomNav />
+    </q-footer>
+
+    <NamesConfirmDialog />
   </q-layout>
 </template>
 
 <style>
 .q-layout {
   padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
-.q-page-container {
-  padding-top: 50px;
+.footer {
+  padding: 0 12px calc(8px + env(safe-area-inset-bottom));
+  background: transparent;
 }
 
-.q-page {
-  padding-bottom: 20px;
+.brand {
+  padding: 28px 24px 16px;
+}
+
+.brand__name {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.nav-active {
+  background: var(--pa-tint);
+  color: var(--pa-primary);
+  font-weight: 700;
 }
 </style>
-
-<script setup>
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { usePregnancyStore } from 'src/stores/pregnancy'
-
-const router = useRouter()
-const store = usePregnancyStore()
-
-const leftDrawerOpen = ref(false)
-
-const greeting = computed(() => {
-  const profile = store.familyProfile
-  if (profile.parent1Name) {
-    return `Olá, ${store.greetingMessage}!`
-  }
-  return 'Parceria ao Lado'
-})
-
-const toggleLeftDrawer = () => {
-  leftDrawerOpen.value = !leftDrawerOpen.value
-}
-
-const goToProfile = () => {
-  router.push('/profile')
-}
-</script>

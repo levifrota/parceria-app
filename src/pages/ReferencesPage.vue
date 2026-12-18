@@ -1,26 +1,25 @@
 <template>
-  <q-page class="references-page">
-    <q-header elevated class="bg-primary text-white">
-      <q-toolbar>
-        <q-btn flat round dense icon="arrow_back" @click="$router.back()" />
-        <q-toolbar-title>Referências Bibliográficas</q-toolbar-title>
-      </q-toolbar>
-    </q-header>
+  <q-page class="pa-page">
+    <div class="bar">
+      <q-btn flat round icon="arrow_back" aria-label="Voltar" @click="$router.back()" />
+    </div>
 
-    <div class="q-pa-md">
-      <div class="text-caption text-grey-6 q-mb-md">
-        {{ references.length }} referências — toque em uma referência com
-        <q-icon name="open_in_new" size="12px" /> para abrir o link.
-      </div>
+    <div>
+      <h1 class="pa-page-title pa-display">Referências bibliográficas</h1>
+      <p class="pa-page-lead">
+        {{ references.length }} referências. As que têm link abrem em uma nova página.
+      </p>
 
-      <div
+      <component
+        :is="ref.url ? 'a' : 'div'"
         v-for="(ref, index) in references"
         :key="index"
         class="reference-card q-mb-md"
-        :class="ref.url ? 'reference-card--link' : ''"
-        @click="ref.url ? openLink(ref.url) : null"
+        :href="ref.url || undefined"
+        :target="ref.url ? '_blank' : undefined"
+        :rel="ref.url ? 'noopener noreferrer' : undefined"
       >
-        <q-card flat bordered>
+        <q-card>
           <q-card-section class="q-py-sm q-px-md">
             <p class="reference-text q-ma-none">
               {{ ref.text }}
@@ -31,9 +30,9 @@
             </div>
           </q-card-section>
         </q-card>
-      </div>
+      </component>
 
-      <div class="text-center text-grey-6 q-py-md">
+      <div class="text-center pa-muted q-py-md">
         <p class="text-caption">© {{ currentYear }} Parceria App. Todos os direitos reservados.</p>
       </div>
     </div>
@@ -41,13 +40,7 @@
 </template>
 
 <script setup>
-import { openURL } from 'quasar'
-
 const currentYear = new Date().getFullYear()
-
-function openLink(url) {
-  openURL(url)
-}
 
 const references = [
   {
@@ -326,38 +319,30 @@ const references = [
 </script>
 
 <style scoped>
-.references-page {
-  background-color: #f5f5f5;
-  min-height: 100vh;
+.bar {
+  display: flex;
 }
 
 .reference-card {
+  display: block;
   width: 100%;
-}
-
-.reference-card--link {
-  cursor: pointer;
-}
-
-.reference-card--link:active .q-card {
-  opacity: 0.8;
+  color: inherit;
+  text-decoration: none;
 }
 
 .reference-text {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
-  text-align: justify;
   word-break: break-word;
   overflow-wrap: anywhere;
   white-space: normal;
-  hyphens: auto;
 }
 
 .reference-url {
   display: flex;
   align-items: flex-start;
-  color: var(--q-primary);
-  font-size: 0.75rem;
+  color: var(--pa-primary);
+  font-size: 0.8125rem;
 }
 
 .url-text {

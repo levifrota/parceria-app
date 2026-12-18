@@ -1,140 +1,23 @@
-// ============================================
-// SHADCN-VUE CSS VARIABLES
-// Baseado em: https://www.shadcn-vue.com/docs/theming
-// https://github.com/unovue/shadcn-vue
-// ============================================
+// Cores estáticas do Quasar (usadas só em tempo de compilação).
+// As cores reais vêm dos temas em app.scss via --q-primary etc.
+$primary: #4f7a63;
+$secondary: #dce6d8;
+$accent: #4f7a63;
+$dark: #222b26;
+$dark-page: #1a211d;
 
-// CSS Variables (formato HSL como shadcn-vue)
-:root {
-  // Paleta Turquesa + Pêssego
-  // #7ED4D6 = 181 52% 67% (Turquesa Bebê)
-  // #FFB787 = 24 100% 76% (Pêssego Claro)
-  // #FDF6E3 = 44 87% 94% (Creme)
+$positive: #3f7d5f;
+$negative: #b4493f;
+$info: #3f6f9f;
+$warning: #a8661f;
 
-  --background: 44 67% 95%; // Creme suave
-  --foreground: 181 40% 18%; // Teal escuro quase preto
-
-  --card: 0 0% 100%;
-  --card-foreground: 181 40% 18%;
-
-  --popover: 0 0% 100%;
-  --popover-foreground: 181 40% 18%;
-
-  --primary: 181 48% 46%; // Turquesa escurecido para contraste
-  --primary-foreground: 0 0% 100%;
-
-  --secondary: 24 90% 88%; // Pêssego bem claro
-  --secondary-foreground: 24 55% 28%;
-
-  --muted: 44 50% 92%; // Creme claro
-  --muted-foreground: 181 18% 46%;
-
-  --accent: 24 85% 82%; // Pêssego suave
-  --accent-foreground: 24 50% 24%;
-
-  --destructive: 0 65% 55%;
-  --destructive-foreground: 0 0% 98%;
-
-  --border: 181 25% 86%; // Teal bem claro
-  --input: 181 25% 86%;
-  --ring: 181 48% 46%; // Mesmo que primary
-
-  --radius: 0.625rem;
-}
-
-// Dark theme
-body.body--dark {
-  --background: 181 28% 12%; // Teal escuro profundo
-  --foreground: 44 70% 90%; // Creme claro
-
-  --card: 181 24% 16%;
-  --card-foreground: 44 70% 90%;
-
-  --popover: 181 24% 16%;
-  --popover-foreground: 44 70% 90%;
-
-  --primary: 181 48% 58%; // Turquesa mais claro no dark
-  --primary-foreground: 181 35% 12%;
-
-  --secondary: 181 20% 22%;
-  --secondary-foreground: 44 50% 85%;
-
-  --muted: 181 20% 20%;
-  --muted-foreground: 181 16% 56%;
-
-  --accent: 24 45% 28%; // Pêssego escuro
-  --accent-foreground: 24 80% 85%;
-
-  --destructive: 0 55% 40%;
-  --destructive-foreground: 0 0% 98%;
-
-  --border: 181 20% 22%;
-  --input: 181 20% 22%;
-  --ring: 181 48% 58%;
-}
-
-// SCSS Variables (conversão de CSS vars para uso em SCSS)
-$background: hsl(var(--background));
-$foreground: hsl(var(--foreground));
-
-$card: hsl(var(--card));
-$card-foreground: hsl(var(--card-foreground));
-
-$popover: hsl(var(--popover));
-$popover-foreground: hsl(var(--popover-foreground));
-
-$primary: hsl(var(--primary));
-$primary-foreground: hsl(var(--primary-foreground));
-
-$secondary: hsl(var(--secondary));
-$secondary-foreground: hsl(var(--secondary-foreground));
-
-$muted: hsl(var(--muted));
-$muted-foreground: hsl(var(--muted-foreground));
-
-$accent: hsl(var(--accent));
-$accent-foreground: hsl(var(--accent-foreground));
-
-$destructive: hsl(var(--destructive));
-$destructive-foreground: hsl(var(--destructive-foreground));
-
-$border: hsl(var(--border));
-$input: hsl(var(--input));
-$ring: hsl(var(--ring));
-
-// Quasar compatibility
-$positive: #52a48a; // teal-verde
-$negative: $destructive;
-$info: #7ed4d6; // Turquesa Bebê
-$warning: #ffb787; // Pêssego Claro
-$dark: hsl(var(--background));
-$dark-page: hsl(var(--card));
-
-// Border radius (shadcn-vue style)
-$radius: var(--radius);
-$generic-border-radius: var(--radius);
-$button-border-radius: var(--radius);
-$card-border-radius: calc(var(--radius) + 2px);
-
-// Shadows (shadcn-vue exact style)
-$shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-$shadow-sm:
-  0 1px 3px 0 rgb(0 0 0 / 0.1),
-  0 1px 2px -1px rgb(0 0 0 / 0.1);
-$shadow-md:
-  0 4px 6px -1px rgb(0 0 0 / 0.1),
-  0 2px 4px -2px rgb(0 0 0 / 0.1);
-$shadow-lg:
-  0 10px 15px -3px rgb(0 0 0 / 0.1),
-  0 4px 6px -4px rgb(0 0 0 / 0.1);
-$shadow-xl:
-  0 20px 25px -5px rgb(0 0 0 / 0.1),
-  0 8px 10px -6px rgb(0 0 0 / 0.1);
-
-// Typography (shadcn-vue style)
-$h1-font-size: 2.25rem;
-$h2-font-size: 1.875rem;
-$h3-font-size: 1.5rem;
-$h4-font-size: 1.25rem;
-$h5-font-size: 1.125rem;
-$h6-font-size: 1rem;
+$typography-font-family:
+  'Figtree Variable',
+  'Figtree',
+  system-ui,
+  -apple-system,
+  'Segoe UI',
+  Roboto,
+  sans-serif;
+$button-border-radius: 999px;
+$generic-border-radius: 14px;

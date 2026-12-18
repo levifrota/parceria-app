@@ -339,14 +339,12 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
-@use 'src/css/quasar.variables.scss' as *;
-
 // ── YouTube / Vimeo embed ──────────────────────
 .video-player--embed {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: var(--radius);
+  border-radius: 24px;
   overflow: hidden;
   background: #000;
 
@@ -363,7 +361,7 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   background: #000;
-  border-radius: var(--radius);
+  border-radius: 24px;
   overflow: hidden;
   aspect-ratio: 16 / 9;
   cursor: pointer;
@@ -472,7 +470,7 @@ onBeforeUnmount(() => {
     left: 0;
     top: 0;
     height: 100%;
-    background: hsl(var(--primary));
+    background: var(--pa-primary);
     border-radius: 2px;
     transition: width 0.1s linear;
   }

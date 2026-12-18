@@ -1,148 +1,140 @@
-<template>
-  <q-page padding>
-    <!-- Adicionar no topo da página, temporário -->
-    <div class="" v-if="false">
-      <q-btn
-        flat
-        dense
-        icon="admin_panel_settings"
-        color="grey"
-        size="sm"
-        @click="$router.push('/admin/contents')"
-        class="absolute-top-right q-ma-sm"
-      />
-    </div>
-    <div class="page-header q-mb-lg">
-      <h1 class="text-h4 text-weight-bold text-primary">
-        {{ greeting }}
-      </h1>
-      <p class="text-subtitle1 text-grey-7">
-        Aqui você vai encontrar tudo sobre o parto e pós-parto
-      </p>
-
-      <!-- Banner para completar perfil -->
-      <q-banner v-if="!isProfileComplete" rounded class="bg-orange-2 q-mt-md">
-        <template v-slot:avatar>
-          <q-icon name="person_add" color="orange" />
-        </template>
-        <div class="text-body2">Complete seu perfil para personalizar sua experiência</div>
-        <template v-slot:action>
-          <q-btn flat color="orange" label="Completar" @click="navigateTo('/profile')" />
-        </template>
-      </q-banner>
-    </div>
-
-    <div class="row q-col-gutter-md">
-      <div class="col-12 col-md-6">
-        <q-card class="category-card" @click="navigateTo('/labor')">
-          <q-img :src="laborUrl" :ratio="16 / 9" spinner-color="white" spinner-size="82px">
-            <div class="absolute-full card-overlay flex column justify-end q-pa-md">
-              <div class="text-h5 text-white text-weight-bold">Parto</div>
-              <div class="text-caption text-white">Preparação e informações</div>
-            </div>
-          </q-img>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-md-6">
-        <q-card class="category-card" @click="navigateTo('/postpartum')">
-          <q-img :src="postpartumUrl" :ratio="16 / 9" spinner-color="white" spinner-size="82px">
-            <div class="absolute-full card-overlay flex column justify-end q-pa-md">
-              <div class="text-h5 text-white text-weight-bold">Pós-parto</div>
-              <div class="text-caption text-white">Cuidados após o nascimento</div>
-            </div>
-          </q-img>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-md-6">
-        <q-card class="category-card" @click="navigateTo('/contractions')">
-          <q-img :src="timerUrl" :ratio="16 / 9" spinner-color="white" spinner-size="82px">
-            <div class="absolute-full card-overlay flex column justify-end q-pa-md">
-              <div class="text-h5 text-white text-weight-bold">Contrações</div>
-              <div class="text-caption text-white">Contador de contrações</div>
-            </div>
-          </q-img>
-        </q-card>
-      </div>
-    </div>
-
-    <div class="q-mt-xl">
-      <h2 class="text-h5 q-mb-md">Favoritos</h2>
-      <div v-if="favoriteContents.length > 0" class="row q-col-gutter-md">
-        <div v-for="content in favoriteContents" :key="content.id" class="col-12">
-          <ContentCard :content="content" />
-        </div>
-      </div>
-      <q-card v-else flat bordered class="text-center q-pa-lg">
-        <q-icon name="favorite_border" size="64px" color="grey-5" />
-        <div class="text-grey-7 q-mt-md">Você ainda não tem favoritos</div>
-      </q-card>
-    </div>
-  </q-page>
-</template>
-
 <script setup>
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { usePregnancyStore } from 'src/stores/pregnancy'
 import { useContentStore } from 'src/stores/content'
 import ContentCard from 'src/components/ContentCard.vue'
 
-const router = useRouter()
 const pregnancyStore = usePregnancyStore()
 const contentStore = useContentStore()
 
-const isProfileComplete = computed(() => pregnancyStore.isProfileComplete)
-
-const greeting = computed(() => {
-  const profile = pregnancyStore.familyProfile
-  if (profile.parent1Name) {
-    return `Olá, ${pregnancyStore.greetingMessage}!`
-  }
-  return 'Parceria ao Lado'
-})
-
 const laborUrl = 'https://i.ibb.co/7xrsdV65/Parto.png'
 const postpartumUrl = 'https://i.ibb.co/hJL9zCXd/P-s-parto.png'
-const timerUrl = 'https://i.ibb.co/TxmM77Jk/Timer.png'
 
-const favoriteContents = computed(() => {
-  if (!pregnancyStore.favoriteContent || pregnancyStore.favoriteContent.length === 0) {
-    return []
-  }
-  return pregnancyStore.favoriteContent.map((id) => contentStore.getContentById(id)).filter(Boolean)
-})
+const greeting = computed(() =>
+  pregnancyStore.isProfileComplete ? `Olá, ${pregnancyStore.greetingMessage}!` : 'Parceria ao Lado',
+)
 
-const navigateTo = (path) => {
-  router.push(path)
-}
+const favoriteContents = computed(() =>
+  pregnancyStore.favoriteContent.map((id) => contentStore.getContentById(id)).filter(Boolean),
+)
 </script>
 
+<template>
+  <q-page class="pa-page">
+    <header class="hero">
+      <h1 class="hero__title pa-display">{{ greeting }}</h1>
+      <p class="hero__lead">Tudo sobre o parto e o pós-parto, para você estar ao lado.</p>
+    </header>
+
+    <q-banner v-if="!pregnancyStore.isProfileComplete" class="q-mb-lg" rounded>
+      <template #avatar><q-icon name="person_add" color="primary" /></template>
+      Complete o perfil para personalizar os textos com os nomes da família.
+      <template #action>
+        <q-btn flat no-caps color="primary" label="Completar" to="/profile" />
+      </template>
+    </q-banner>
+
+    <div class="tiles">
+      <router-link to="/labor" class="tile tile--wide">
+        <q-img :src="laborUrl" :ratio="16 / 9" class="tile__img" />
+        <span class="tile__text">
+          <span class="tile__title pa-display">Parto</span>
+          <span>Preparação e informações</span>
+        </span>
+      </router-link>
+
+      <router-link to="/postpartum" class="tile">
+        <q-img :src="postpartumUrl" :ratio="1" class="tile__img" />
+        <span class="tile__text">
+          <span class="tile__title pa-display">Pós-parto</span>
+          <span>Cuidados depois do nascimento</span>
+        </span>
+      </router-link>
+
+      <router-link to="/contractions" class="tile tile--plain">
+        <q-icon name="timer" size="44px" color="primary" />
+        <span class="tile__title pa-display">Contrações</span>
+        <span class="pa-muted">Cronometre e acompanhe o intervalo</span>
+      </router-link>
+    </div>
+
+    <section class="favorites" aria-labelledby="fav-title">
+      <h2 id="fav-title" class="text-h5 q-mt-xl q-mb-md">Favoritos</h2>
+      <div v-if="favoriteContents.length > 0" class="column q-gutter-y-md">
+        <ContentCard v-for="content in favoriteContents" :key="content.id" :content="content" />
+      </div>
+      <p v-else class="pa-muted">Toque no coração de um conteúdo para guardá-lo aqui.</p>
+    </section>
+  </q-page>
+</template>
+
 <style scoped>
-.page-header {
-  text-align: center;
+.hero {
+  padding: 16px 0 24px;
 }
 
-.category-card {
-  cursor: pointer;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
+.hero__title {
+  margin: 0;
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+.hero__lead {
+  max-width: 32ch;
+  margin: 12px 0 0;
+  font-size: 1.125rem;
+  color: var(--pa-muted);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  align-content: end;
+  overflow: hidden;
+  min-height: 190px;
+  border-radius: 28px;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: var(--pa-shadow);
+}
+
+.tile--wide {
+  grid-column: 1 / -1;
+  min-height: 240px;
+}
+
+.tile__img {
+  position: absolute;
+  inset: 0;
   height: 100%;
 }
 
-.category-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+.tile__text {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 48px 18px 16px;
+  background: linear-gradient(to top, rgb(0 0 0 / 70%), transparent);
+  font-size: 0.9375rem;
 }
 
-.card-overlay {
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.55) 100%);
+.tile__title {
+  font-size: 1.5rem;
+  line-height: 1.15;
 }
 
-.contractions-bg {
-  height: 180px;
-  background: linear-gradient(135deg, #2e7d32, #43a047);
+.tile--plain {
+  align-content: center;
+  gap: 4px;
+  padding: 20px;
+  background: var(--pa-tint);
+  color: var(--pa-ink);
+  box-shadow: none;
 }
 </style>
